@@ -21,6 +21,7 @@ const OBSERVANCES_2026_12 = [
 
 const state = {
   data: null,
+  incidents: [],
   country: "",
   month: "2026-12",
   today: utcDay(),
@@ -53,12 +54,8 @@ function countryMatch(incident) {
   return !state.country || incident.countries.includes(state.country);
 }
 
-function visibleIncidents() {
-  return state.data.incidents.filter(countryMatch);
-}
-
 function monthIncidents() {
-  return visibleIncidents().filter((incident) => incident.month === state.month);
+  return state.incidents.filter(countryMatch);
 }
 
 function dayBuckets(incidents) {
@@ -292,9 +289,11 @@ function openDay(day, days) {
 
 function setMonth(ym) {
   const months = state.data.coverage.months;
-  if (!months.includes(ym)) return;
+  if (!months.includes(ym) || ym === state.month) return;
   state.month = ym;
-  render();
+  loadIncidents().catch((error) => {
+    document.getElementById("asof").textContent = `Could not load ${monthLabel(ym)}: ${error.message}`;
+  });
 }
 
 function render() {
@@ -317,7 +316,9 @@ function fillCountries() {
     document.getElementById("filter-note").textContent = state.country
       ? `Showing ${select.options[select.selectedIndex].text} only.`
       : "Showing every country in the filtered snapshot.";
-    render();
+    loadIncidents().catch((error) => {
+      document.getElementById("asof").textContent = `Could not apply that country filter: ${error.message}`;
+    });
   });
 }
 
@@ -343,18 +344,33 @@ function fillMonths() {
   });
 }
 
+async function loadIncidents() {
+  const params = new URLSearchParams({ month: state.month });
+  if (state.country) params.set("country", state.country);
+  const response = await fetch(`/api/incidents?${params}`, { cache: "no-store" });
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload.message || `incident request failed (${response.status})`);
+  state.incidents = payload.incidents;
+  render();
+}
+
 async function boot() {
-  const response = await fetch("data/calendar.json", { cache: "no-store" });
-  state.data = await response.json();
+  const response = await fetch("/api/bootstrap", { cache: "no-store" });
+  const payload = await response.json();
+  if (!response.ok || payload.empty) {
+    document.getElementById("asof").textContent = payload.message || "D1 has no snapshot yet. The hourly refresh has not run.";
+    return;
+  }
+  state.data = payload;
   const coverage = state.data.coverage;
   if (!coverage.months.includes(state.month)) state.month = coverage.months.at(-1);
   document.getElementById("asof").textContent =
-    `Data as at ${formatAsOf(state.data.generatedAt)} · filtered from Privacy Unpacked and FM CyberSecurity · ${state.data.counts.countries} countries · ${coverage.earliest} to ${coverage.latest}`;
+    `Data as at ${formatAsOf(state.data.generatedAt)} · read from D1 · filtered from Privacy Unpacked and FM CyberSecurity · ${state.data.counts.countries} countries · ${coverage.earliest} to ${coverage.latest}`;
   document.getElementById("hibp-credit").hidden = !state.data.counts.hibp;
   renderCoverage();
   fillCountries();
   fillMonths();
-  render();
+  await loadIncidents();
 }
 
 boot().catch((error) => {
