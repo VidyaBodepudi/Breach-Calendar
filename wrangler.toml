@@ -5,13 +5,14 @@ name = "breachcalendar"
 main = "src/index.js"
 compatibility_date = "2026-12-21"
 
-# Paid plan only. Hourly cron CPU on the free plan is 10 ms, which cannot
+# Paid plan only. On the free plan a cron gets 10 ms of CPU, which cannot
 # parse these feeds. 300000 ms is the paid maximum.
+# The job runs daily at 8:00am Pacific.
 [limits]
 cpu_ms = 300_000
 
 [triggers]
-crons = ["0 * * * *"]
+crons = ["0 16 * * *"]
 
 [assets]
 directory = "./public"
