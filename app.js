@@ -1,7 +1,11 @@
 const STATUS_ORDER = ["confirmed", "reported", "claimed"];
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
 
-const OBSERVANCES = [
+const OBSERVANCES_2026_12 = [
   { start: 4, end: 12, name: "Hanukkah", tradition: "Judaism" },
   { start: 8, end: 8, name: "Bodhi Day", tradition: "Buddhism" },
   { start: 8, end: 8, name: "Immaculate Conception", tradition: "Catholic Christianity" },
@@ -18,17 +22,31 @@ const OBSERVANCES = [
 const state = {
   data: null,
   country: "",
-  today: utcDecemberDay(),
-  selected: null,
+  month: "2026-12",
+  today: utcDay(),
 };
 
-function utcDecemberDay(date = new Date()) {
-  if (date.getUTCFullYear() === 2026 && date.getUTCMonth() === 11) return date.getUTCDate();
-  return null;
+function utcDay(date = new Date()) {
+  return {
+    year: date.getUTCFullYear(),
+    month: date.getUTCMonth() + 1,
+    day: date.getUTCDate(),
+  };
+}
+
+function monthLabel(ym) {
+  const [year, month] = ym.split("-").map(Number);
+  return `${MONTH_NAMES[month - 1]} ${year}`;
+}
+
+function daysInMonth(ym) {
+  const [year, month] = ym.split("-").map(Number);
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
 function observancesOn(day) {
-  return OBSERVANCES.filter((item) => day >= item.start && day <= item.end);
+  if (state.month !== "2026-12") return [];
+  return OBSERVANCES_2026_12.filter((item) => day >= item.start && day <= item.end);
 }
 
 function countryMatch(incident) {
@@ -39,13 +57,18 @@ function visibleIncidents() {
   return state.data.incidents.filter(countryMatch);
 }
 
+function monthIncidents() {
+  return visibleIncidents().filter((incident) => incident.month === state.month);
+}
+
 function dayBuckets(incidents) {
+  const count = daysInMonth(state.month);
   const days = {};
-  for (let day = 1; day <= 31; day += 1) {
+  for (let day = 1; day <= count; day += 1) {
     days[day] = { confirmed: [], reported: [], claimed: [] };
   }
   for (const incident of incidents) {
-    if (incident.day >= 1 && incident.day <= 31) days[incident.day][incident.status].push(incident);
+    if (days[incident.day]) days[incident.day][incident.status].push(incident);
   }
   for (const bucket of Object.values(days)) {
     for (const status of STATUS_ORDER) {
@@ -60,7 +83,6 @@ function defaultCount(bucket) {
 }
 
 function formatAsOf(iso) {
-  const date = new Date(iso);
   return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
@@ -69,7 +91,11 @@ function formatAsOf(iso) {
     minute: "2-digit",
     timeZone: "UTC",
     timeZoneName: "short",
-  }).format(date);
+  }).format(new Date(iso));
+}
+
+function formatNumber(value) {
+  return Number(value).toLocaleString("en");
 }
 
 function escapeHtml(value) {
@@ -83,29 +109,70 @@ function escapeHtml(value) {
 function peopleLabel(incident) {
   if (!incident.people) return "";
   const unit = incident.peopleUnit ? ` ${incident.peopleUnit}` : " people";
-  return ` · ~${Number(incident.people).toLocaleString("en")} ${unit.trim()}`;
+  return ` · ~${formatNumber(incident.people)} ${unit.trim()}`;
 }
 
 function weekdayName(day) {
-  const date = new Date(Date.UTC(2026, 11, day));
+  const [year, month] = state.month.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
   return WEEKDAYS[(date.getUTCDay() + 6) % 7];
+}
+
+function isToday(day) {
+  const [year, month] = state.month.split("-").map(Number);
+  return state.today.year === year && state.today.month === month && state.today.day === day;
+}
+
+function sizeSummary(incidents) {
+  const known = incidents.filter((item) => item.people);
+  const units = {};
+  for (const item of known) {
+    const unit = item.peopleUnit || "unspecified";
+    units[unit] = (units[unit] || 0) + 1;
+  }
+  return {
+    known: known.length,
+    missing: incidents.length - known.length,
+    sum: known.reduce((total, item) => total + item.people, 0),
+    units,
+  };
+}
+
+function renderCoverage() {
+  const coverage = state.data.coverage;
+  const years = coverage.years
+    .map((year) => `${year.year}: ${formatNumber(year.default)} default (${year.note})`)
+    .join(" ");
+  document.getElementById("coverage").textContent =
+    `Coverage in these feeds starts on ${coverage.earliest}. It does not reach 2005. ${coverage.whyNot2005} ${years}`;
 }
 
 function renderStats(incidents) {
   const defaults = incidents.filter((item) => item.status !== "claimed");
+  const size = sizeSummary(incidents);
   document.getElementById("stats").innerHTML = `
-    <div class="stat"><b>${defaults.length}</b><span>December default list</span></div>
-    <div class="stat"><b>${defaults.filter((item) => item.status === "confirmed").length}</b><span>confirmed</span></div>
-    <div class="stat"><b>${defaults.filter((item) => item.status === "reported").length}</b><span>reported</span></div>
-    <div class="stat"><b>${incidents.filter((item) => item.status === "claimed").length}</b><span>unconfirmed claims</span></div>
+    <div class="stat"><b>${formatNumber(defaults.length)}</b><span>default list this month</span></div>
+    <div class="stat"><b>${formatNumber(defaults.filter((item) => item.status === "confirmed").length)}</b><span>confirmed</span></div>
+    <div class="stat"><b>${formatNumber(defaults.filter((item) => item.status === "reported").length)}</b><span>reported</span></div>
+    <div class="stat"><b>${formatNumber(incidents.filter((item) => item.status === "claimed").length)}</b><span>unconfirmed claims</span></div>
   `;
-}
-
-function observanceMarkup(day) {
-  const items = observancesOn(day);
-  if (!items.length) return "";
-  if (items.length === 1) return `<span class="observance-label">${escapeHtml(items[0].name)}</span>`;
-  return `<span class="observance-label">${items.length} observances</span>`;
+  const unitText = Object.entries(size.units)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([unit, count]) => `${formatNumber(count)} ${unit}`)
+    .join(", ");
+  document.getElementById("size-stats").innerHTML = `
+    <div class="stat">
+      <b>${size.known ? formatNumber(size.sum) : "None"}</b>
+      <span>stated notice sizes this month</span>
+      <p>${formatNumber(size.known)} records state a size${unitText ? ` (${unitText})` : ""}. ${formatNumber(size.missing)} records have no size. The sum adds those stated figures. It is not a count of distinct people. FM CyberSecurity does not provide a size.</p>
+    </div>
+    <div class="stat">
+      <b>Not in the feeds</b>
+      <span>total cost</span>
+      <p>${escapeHtml(state.data.coverage.cost.note)}</p>
+    </div>
+  `;
 }
 
 function countLine(count, status, word) {
@@ -116,79 +183,88 @@ function countMarkup(bucket) {
   const parts = [];
   if (bucket.confirmed.length) parts.push(countLine(bucket.confirmed.length, "confirmed", "confirmed"));
   if (bucket.reported.length) parts.push(countLine(bucket.reported.length, "reported", "reported"));
-  if (bucket.claimed.length) {
-    const word = bucket.claimed.length === 1 ? "claim" : "claims";
-    parts.push(countLine(bucket.claimed.length, "claimed", word));
-  }
+  if (bucket.claimed.length) parts.push(countLine(bucket.claimed.length, "claimed", bucket.claimed.length === 1 ? "claim" : "claims"));
   if (!parts.length) return `<span class="day-counts">No records</span>`;
   return `<span class="day-counts">${parts.join("")}</span>`;
 }
 
+function observanceMarkup(day) {
+  const items = observancesOn(day);
+  if (!items.length) return "";
+  if (items.length === 1) return `<span class="observance-label">${escapeHtml(items[0].name)}</span>`;
+  return `<span class="observance-label">${items.length} observances</span>`;
+}
+
 function renderMonth(days) {
-  const root = document.getElementById("month");
-  const first = new Date(Date.UTC(2026, 11, 1));
+  const [year, month] = state.month.split("-").map(Number);
+  const first = new Date(Date.UTC(year, month - 1, 1));
   const leading = (first.getUTCDay() + 6) % 7;
   const cells = [];
   for (let i = 0; i < leading; i += 1) cells.push(`<div class="day-blank"></div>`);
-  for (let day = 1; day <= 31; day += 1) {
+  for (let day = 1; day <= daysInMonth(state.month); day += 1) {
     const bucket = days[day];
     const observances = observancesOn(day);
-    const selected = state.selected === day ? " selected" : "";
-    const today = state.today === day ? " today" : "";
+    const today = isToday(day) ? " today" : "";
     const marked = observances.length ? " has-observance" : "";
     const label = [
-      `${weekdayName(day)} ${day} December`,
+      `${weekdayName(day)} ${day} ${monthLabel(state.month)}`,
       `${defaultCount(bucket)} on the default list`,
       `${bucket.claimed.length} unconfirmed claims`,
       observances.map((item) => item.name).join(", "),
     ].filter(Boolean).join(". ");
     cells.push(`
-      <button type="button" class="day${selected}${today}${marked}" data-day="${day}" aria-pressed="${state.selected === day}" aria-label="${escapeHtml(label)}">
-        <span class="day-num">${day}${state.today === day ? " · today" : ""}</span>
+      <button type="button" class="day${today}${marked}" data-day="${day}" aria-label="${escapeHtml(label)}">
+        <span class="day-num">${day}${isToday(day) ? " · today" : ""}</span>
         ${countMarkup(bucket)}
         ${observanceMarkup(day)}
       </button>
     `);
   }
+  const root = document.getElementById("month");
+  root.setAttribute("aria-label", monthLabel(state.month));
   root.innerHTML = cells.join("");
   root.querySelectorAll(".day").forEach((button) => {
-    button.addEventListener("click", () => selectDay(Number(button.dataset.day), days));
+    button.addEventListener("click", () => openDay(Number(button.dataset.day), days));
   });
-}
-
-function sourceLink(incident) {
-  return incident.sources[0];
+  document.getElementById("calendar-heading").textContent = monthLabel(state.month);
+  const months = state.data.coverage.months;
+  document.getElementById("prev-month").disabled = state.month === months[0];
+  document.getElementById("next-month").disabled = state.month === months[months.length - 1];
+  document.getElementById("month-select").value = state.month;
+  const yearInfo = state.data.coverage.years.find((item) => String(item.year) === state.month.slice(0, 4));
+  document.getElementById("year-note").textContent = yearInfo
+    ? `${yearInfo.year}: ${formatNumber(yearInfo.default)} on the default list, ${formatNumber(yearInfo.claimed)} claims. ${yearInfo.note}`
+    : "";
 }
 
 function renderRows(list, query) {
   const needle = query.trim().toLowerCase();
   const filtered = list.filter((incident) => {
     if (!needle) return true;
-    const hay = `${incident.org} ${incident.countryNames.join(" ")} ${incident.status}`.toLowerCase();
-    return hay.includes(needle);
+    return `${incident.org} ${incident.countryNames.join(" ")} ${incident.status}`.toLowerCase().includes(needle);
   });
   if (!filtered.length) return `<p>Nothing in this group matches that search.</p>`;
   return filtered.map((incident) => {
-    const source = sourceLink(incident);
+    const source = incident.sources[0];
     const hibp = incident.hibp ? " · includes Have I Been Pwned" : "";
     const caveat = incident.caveat ? ` · ${incident.caveat}` : "";
     const dateNote = incident.dateRule === "happened-or-public"
       ? " · FM happened-or-public date"
       : " · first reported date";
+    const size = incident.people ? peopleLabel(incident) : " · no notice size";
     return `<a class="row" href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">
       <strong>${escapeHtml(incident.org)}</strong>
       <span class="pill ${incident.status}">${incident.status}</span>
-      <small>${escapeHtml(incident.countryNames.join(", "))}${escapeHtml(peopleLabel(incident))}${escapeHtml(dateNote)}${escapeHtml(hibp)}${escapeHtml(caveat)}<br>Source: ${escapeHtml(source.label)}</small>
+      <small>${escapeHtml(incident.countryNames.join(", "))}${escapeHtml(size)}${escapeHtml(dateNote)}${escapeHtml(hibp)}${escapeHtml(caveat)}<br>Source: ${escapeHtml(source.label)}</small>
     </a>`;
   }).join("");
 }
 
-function renderDay(day, bucket) {
-  const panel = document.getElementById("day-panel");
-  panel.hidden = false;
-  const total = defaultCount(bucket);
+function openDay(day, days) {
+  const bucket = days[day];
+  const dialog = document.getElementById("day-dialog");
   document.getElementById("day-title").textContent =
-    `${weekdayName(day)} ${day} December 2026 — ${total} on the default list`;
+    `${weekdayName(day)} ${day} ${monthLabel(state.month)} — ${defaultCount(bucket)} on the default list`;
   const observances = observancesOn(day);
   document.getElementById("day-observances").textContent = observances.length
     ? observances.map((item) => `${item.name} · ${item.tradition}`).join("  ·  ")
@@ -199,37 +275,36 @@ function renderDay(day, bucket) {
     <span class="badge claimed">${bucket.claimed.length} unconfirmed claims</span>
   `;
   const search = document.getElementById("day-search");
+  search.value = "";
   const paint = () => {
     const defaults = [...bucket.confirmed, ...bucket.reported];
     let html = `<h3 class="group-title">Default list · confirmed and reported</h3>`;
-    html += defaults.length
-      ? renderRows(defaults, search.value)
-      : `<p>No confirmed or reported incidents on this day.</p>`;
+    html += defaults.length ? renderRows(defaults, search.value) : `<p>No confirmed or reported incidents on this day.</p>`;
     html += `<div class="claims-group"><h3 class="group-title">Unconfirmed claims · kept separate</h3>`;
-    html += bucket.claimed.length
-      ? renderRows(bucket.claimed, search.value)
-      : `<p>No unconfirmed claims on this day.</p>`;
+    html += bucket.claimed.length ? renderRows(bucket.claimed, search.value) : `<p>No unconfirmed claims on this day.</p>`;
     html += `</div>`;
     document.getElementById("day-body").innerHTML = html;
   };
   search.oninput = paint;
   paint();
+  if (!dialog.open) dialog.showModal();
 }
 
-function selectDay(day, days) {
-  state.selected = day;
+function setMonth(ym) {
+  const months = state.data.coverage.months;
+  if (!months.includes(ym)) return;
+  state.month = ym;
+  render();
+}
+
+function render() {
+  const incidents = monthIncidents();
+  const days = dayBuckets(incidents);
+  renderStats(incidents);
   renderMonth(days);
-  renderDay(day, days[day]);
-  const panel = document.getElementById("day-panel");
-  if (window.matchMedia("(max-width: 800px)").matches) {
-    panel.scrollIntoView({ block: "nearest" });
-  }
-  const search = document.getElementById("day-search");
-  search.value = "";
-  search.dispatchEvent(new Event("input"));
 }
 
-function fillCountries(days) {
+function fillCountries() {
   const select = document.getElementById("country-filter");
   for (const country of state.data.countries) {
     const option = document.createElement("option");
@@ -242,33 +317,43 @@ function fillCountries(days) {
     document.getElementById("filter-note").textContent = state.country
       ? `Showing ${select.options[select.selectedIndex].text} only.`
       : "Showing every country in the filtered snapshot.";
-    const search = document.getElementById("day-search");
-    const previous = search.value;
     render();
-    if (previous) {
-      search.value = previous;
-      search.dispatchEvent(new Event("input"));
-    }
   });
-  return days;
 }
 
-function render() {
-  const incidents = visibleIncidents();
-  const days = dayBuckets(incidents);
-  renderStats(incidents);
-  renderMonth(days);
-  if (state.selected) renderDay(state.selected, days[state.selected]);
+function fillMonths() {
+  const select = document.getElementById("month-select");
+  for (const month of state.data.coverage.months) {
+    const option = document.createElement("option");
+    option.value = month;
+    option.textContent = monthLabel(month);
+    select.appendChild(option);
+  }
+  select.addEventListener("change", () => setMonth(select.value));
+  document.getElementById("prev-month").addEventListener("click", () => {
+    const months = state.data.coverage.months;
+    setMonth(months[Math.max(0, months.indexOf(state.month) - 1)]);
+  });
+  document.getElementById("next-month").addEventListener("click", () => {
+    const months = state.data.coverage.months;
+    setMonth(months[Math.min(months.length - 1, months.indexOf(state.month) + 1)]);
+  });
+  document.getElementById("day-dialog").addEventListener("click", (event) => {
+    if (event.target.id === "day-dialog") event.target.close();
+  });
 }
 
 async function boot() {
-  const response = await fetch("data/calendar.json");
+  const response = await fetch("data/calendar.json", { cache: "no-store" });
   state.data = await response.json();
+  const coverage = state.data.coverage;
+  if (!coverage.months.includes(state.month)) state.month = coverage.months.at(-1);
   document.getElementById("asof").textContent =
-    `Data as at ${formatAsOf(state.data.generatedAt)} · filtered from Privacy Unpacked and FM CyberSecurity · ${state.data.counts.countries} countries`;
+    `Data as at ${formatAsOf(state.data.generatedAt)} · filtered from Privacy Unpacked and FM CyberSecurity · ${state.data.counts.countries} countries · ${coverage.earliest} to ${coverage.latest}`;
   document.getElementById("hibp-credit").hidden = !state.data.counts.hibp;
-  state.selected = state.today || 1;
+  renderCoverage();
   fillCountries();
+  fillMonths();
   render();
 }
 

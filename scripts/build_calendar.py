@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Build the December 2026 world breach advent calendar snapshot.
+"""Build the world breach calendar snapshot.
 
 Primary feed: Privacy Unpacked data breach tracker (CC BY 4.0).
-Supplement: FM CyberSecurity December attacks file (CC BY 4.0).
+Supplement: FM CyberSecurity attack list (CC BY 4.0).
+Every dated record the feeds actually contain is kept. Neither feed
+goes back to 2005.
 """
 
 from __future__ import annotations
@@ -14,12 +16,14 @@ import sys
 import unicodedata
 import urllib.request
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
 PU_URL = "https://privacyunpacked.com/breaches/data/breaches.json"
-FM_URL = "https://fmcybersecurity.com/data/attacks/months/2026-12-en.json"
+FM_URL = "https://fmcybersecurity.com/data/attacks/all-en.json"
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+MERGE_WINDOW_DAYS = 45
 
 BLOCKED_HOSTS = {
     "ransomware.live",
@@ -50,10 +54,12 @@ CLAIM_RE = re.compile(
 COUNTRY_NAMES = {
     "AD": "Andorra",
     "AE": "United Arab Emirates",
+    "AL": "Albania",
     "AI": "Anguilla",
     "AR": "Argentina",
     "AT": "Austria",
     "AU": "Australia",
+    "BA": "Bosnia and Herzegovina",
     "BD": "Bangladesh",
     "BE": "Belgium",
     "BG": "Bulgaria",
@@ -75,6 +81,7 @@ COUNTRY_NAMES = {
     "DO": "Dominican Republic",
     "EC": "Ecuador",
     "EE": "Estonia",
+    "EG": "Egypt",
     "ES": "Spain",
     "EU": "European Union",
     "FI": "Finland",
@@ -106,8 +113,12 @@ COUNTRY_NAMES = {
     "LV": "Latvia",
     "MA": "Morocco",
     "MD": "Moldova",
+    "ME": "Montenegro",
+    "MK": "North Macedonia",
+    "MT": "Malta",
     "MX": "Mexico",
     "MY": "Malaysia",
+    "NG": "Nigeria",
     "NL": "Netherlands",
     "NO": "Norway",
     "NZ": "New Zealand",
@@ -123,18 +134,21 @@ COUNTRY_NAMES = {
     "RU": "Russia",
     "RW": "Rwanda",
     "SA": "Saudi Arabia",
+    "SC": "Seychelles",
     "SE": "Sweden",
     "SG": "Singapore",
     "SI": "Slovenia",
     "SK": "Slovakia",
     "TH": "Thailand",
     "TR": "Türkiye",
+    "TT": "Trinidad and Tobago",
     "TW": "Taiwan",
     "TZ": "Tanzania",
     "UA": "Ukraine",
     "US": "United States",
     "UY": "Uruguay",
     "VN": "Vietnam",
+    "XK": "Kosovo",
     "ZA": "South Africa",
     "ZM": "Zambia",
 }
@@ -281,12 +295,35 @@ def merge_into(rows: dict, key: str, incoming: dict) -> None:
         current["nameFrom"] = "privacy-unpacked"
 
 
+def valid_date(value: str) -> bool:
+    if not DATE_RE.match(value or ""):
+        return False
+    try:
+        datetime.strptime(value, "%Y-%m-%d")
+    except ValueError:
+        return False
+    return True
+
+
+def as_people(value) -> int | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)) and value > 0:
+        return int(value)
+    return None
+
+
+def days_between(start: str, end: str) -> int:
+    return (datetime.strptime(end, "%Y-%m-%d") - datetime.strptime(start, "%Y-%m-%d")).days
+
+
 def pu_records(payload: dict) -> tuple[list[dict], Counter]:
     dropped = Counter()
     kept = []
     for breach in payload.get("breaches") or []:
         reported = breach.get("reported") or ""
-        if not reported.startswith("2026-12"):
+        if not valid_date(reported):
+            dropped["bad_date"] += 1
             continue
         org = display_org(breach.get("org") or "")
         if not org:
@@ -342,8 +379,8 @@ def pu_records(payload: dict) -> tuple[list[dict], Counter]:
                 "sources": sources,
                 "feeds": ["privacy-unpacked"],
                 "hibp": hibp,
-                "people": breach.get("people"),
-                "peopleUnit": breach.get("unit"),
+                "people": as_people(breach.get("people")),
+                "peopleUnit": breach.get("unit") if as_people(breach.get("people")) else None,
                 "attackType": method,
                 "caveat": None,
                 "nameFrom": "privacy-unpacked",
@@ -357,7 +394,7 @@ def fm_records(payload: dict) -> tuple[list[dict], Counter]:
     kept = []
     for attack in payload.get("attacks") or []:
         date = attack.get("date") or ""
-        if not date.startswith("2026-12"):
+        if not valid_date(date):
             dropped["bad_date"] += 1
             continue
         org = display_org(attack.get("title") or "")
@@ -416,14 +453,42 @@ def fm_records(payload: dict) -> tuple[list[dict], Counter]:
     return kept, dropped
 
 
+def cluster_rows(records: list[dict]) -> dict[str, dict]:
+    grouped: dict[str, list[dict]] = {}
+    for record in records:
+        grouped.setdefault(norm_org(record["org"]), []).append(record)
+    rows: dict[str, dict] = {}
+    for key, group in grouped.items():
+        group.sort(key=lambda item: item["date"])
+        clusters: list[list[dict]] = []
+        for record in group:
+            if clusters and days_between(clusters[-1][0]["date"], record["date"]) <= MERGE_WINDOW_DAYS:
+                clusters[-1].append(record)
+            else:
+                clusters.append([record])
+        for index, cluster in enumerate(clusters):
+            row_key = key if len(clusters) == 1 else f"{key} {cluster[0]['date']}"
+            if index:
+                row_key = f"{row_key} {index}"
+            for record in cluster:
+                merge_into(rows, row_key, record)
+    return rows
+
+
+def month_span(start: str, end: str) -> list[str]:
+    cursor = datetime.strptime(start[:7] + "-01", "%Y-%m-%d")
+    last = datetime.strptime(end[:7] + "-01", "%Y-%m-%d")
+    months = []
+    while cursor <= last:
+        months.append(cursor.strftime("%Y-%m"))
+        cursor = (cursor.replace(day=28) + timedelta(days=4)).replace(day=1)
+    return months
+
+
 def build_snapshot(pu: dict, fm: dict) -> dict:
     pu_kept, pu_dropped = pu_records(pu)
     fm_kept, fm_dropped = fm_records(fm)
-    rows: dict[str, dict] = {}
-    for record in pu_kept:
-        merge_into(rows, norm_org(record["org"]), record)
-    for record in fm_kept:
-        merge_into(rows, norm_org(record["org"]), record)
+    rows = cluster_rows(pu_kept + fm_kept)
 
     incidents = []
     for key, row in rows.items():
@@ -434,7 +499,9 @@ def build_snapshot(pu: dict, fm: dict) -> dict:
                 "org": row["org"],
                 "status": row["status"],
                 "date": row["date"],
-                "day": int(row["date"][-2:]),
+                "year": int(row["date"][:4]),
+                "month": row["date"][:7],
+                "day": int(row["date"][8:10]),
                 "dateFrom": row["dateFrom"],
                 "dateRule": row["dateRule"],
                 "countries": countries,
@@ -467,16 +534,73 @@ def build_snapshot(pu: dict, fm: dict) -> dict:
         raise SystemExit(f"blocked source leaked into snapshot: {leaked[:3]}")
 
     generated = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    earliest = incidents[0]["date"] if incidents else None
+    latest = incidents[-1]["date"] if incidents else None
+    year_rows: dict[int, list[dict]] = {}
+    for item in incidents:
+        year_rows.setdefault(item["year"], []).append(item)
+    years = []
+    for year in sorted(year_rows):
+        group = year_rows[year]
+        default_n = sum(1 for item in group if item["status"] != "claimed")
+        fm_n = sum(1 for item in group if "fm" in item["feeds"])
+        pu_n = sum(1 for item in group if "privacy-unpacked" in item["feeds"])
+        with_people = sum(1 for item in group if item.get("people"))
+        if pu_n and not fm_n:
+            note = "Privacy Unpacked only. FM CyberSecurity has no named attacks this year."
+        elif fm_n < 50:
+            note = "Thin on the FM side. FM CyberSecurity contributes only a small number of named attacks."
+        elif pu_n and fm_n / pu_n < 0.25:
+            note = f"FM CyberSecurity is sparse in {year}. Privacy Unpacked supplies most rows."
+        else:
+            note = "Both feeds contribute named attacks."
+        years.append(
+            {
+                "year": year,
+                "default": default_n,
+                "claimed": sum(1 for item in group if item["status"] == "claimed"),
+                "withPeople": with_people,
+                "missingPeople": len(group) - with_people,
+                "privacyUnpacked": pu_n,
+                "fm": fm_n,
+                "note": note,
+            }
+        )
+    with_people = [item for item in incidents if item.get("people")]
+    unit_counts = Counter(item.get("peopleUnit") or "unspecified" for item in with_people)
     return {
-        "title": "World Breach Advent Calendar",
-        "month": "2026-12",
+        "title": "World Breach Calendar",
         "generatedAt": generated,
-        "unlock": "utc-midnight",
         "filtered": True,
         "dateNotes": {
             "privacyUnpacked": "Privacy Unpacked dates are the first reported date.",
             "fmCyberSecurity": "FM CyberSecurity dates are when the attack happened or first became public, which is not always the reported date.",
-            "merged": "When both feeds name the same organisation, the row keeps the earliest December date.",
+            "merged": "Reports of the same organisation within 45 days collapse into one row. A later breach stays its own row. The row keeps the earliest date in that window.",
+        },
+        "coverage": {
+            "requestedFrom": 2005,
+            "earliest": earliest,
+            "latest": latest,
+            "months": month_span(earliest, latest) if earliest else [],
+            "doesNotReach2005": True,
+            "whyNot2005": "Privacy Unpacked’s public file starts in January 2023. FM CyberSecurity’s named-attack file starts in January 2024. Neither feed includes 2005, the year the Identity Theft Resource Center and Privacy Rights Clearinghouse began public breach tracking.",
+            "years": years,
+            "people": {
+                "providedBy": ["Privacy Unpacked"],
+                "notProvidedBy": ["FM CyberSecurity"],
+                "recordsWithSize": len(with_people),
+                "recordsMissingSize": len(incidents) - len(with_people),
+                "statedSum": sum(item["people"] for item in with_people),
+                "units": dict(unit_counts.most_common()),
+                "note": "A stated size is the notice figure on a Privacy Unpacked record. Units are not all people: some are patients, accounts, or residents of one US state. The sum is the sum of those stated figures, not a count of distinct people, and records with no figure are left out.",
+            },
+            "cost": {
+                "provided": False,
+                "recordsWithCost": 0,
+                "recordsMissingCost": len(incidents),
+                "total": None,
+                "note": "Neither Privacy Unpacked nor FM CyberSecurity provides a cost, loss, or fine amount. No cost total is shown.",
+            },
         },
         "sources": {
             "privacyUnpacked": {

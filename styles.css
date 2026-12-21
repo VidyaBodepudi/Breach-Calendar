@@ -104,10 +104,25 @@ select, input[type="search"] {
 
 .filter-note { margin: 0; flex: 2; }
 
-.stats {
+.coverage {
+  max-width: 48rem;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.stats, .size-stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 10px;
+}
+
+.size-stats { margin-top: 10px; grid-template-columns: 1.4fr 1fr; }
+
+.size-stats .stat p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.86rem;
 }
 
 .stat { padding: 12px 14px; }
@@ -130,7 +145,23 @@ select, input[type="search"] {
   align-items: end;
 }
 
-.calendar-heading-row h2 { margin: 0; font-size: 1.25rem; }
+.calendar-heading-row h2 { margin: 0; font-size: 1.25rem; min-width: 11rem; text-align: center; }
+
+.month-nav, .month-jump { display: flex; align-items: center; gap: 8px; }
+
+.month-nav button, .close-btn {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.month-nav button:disabled { color: #8b949e; cursor: default; }
+
+.month-jump select { min-width: 180px; }
 
 .legend {
   display: flex;
@@ -277,11 +308,51 @@ select, input[type="search"] {
 
 .row small { grid-column: 1 / -1; color: var(--muted); }
 
+dialog {
+  border: 0;
+  padding: 0;
+  background: #fff;
+  color: var(--ink);
+  width: min(680px, calc(100% - 24px));
+  max-height: calc(100vh - 24px);
+  border-radius: 12px;
+  box-shadow: 0 18px 50px rgba(16, 24, 32, 0.28);
+}
+
+dialog::backdrop { background: rgba(16, 24, 32, 0.55); }
+
+.dialog-card {
+  background: #fff;
+  color: var(--ink);
+  padding: 16px;
+  max-height: calc(100vh - 24px);
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog-card h2 { margin: 0 0 6px; }
+
+.dialog-body {
+  overflow: auto;
+  max-height: 48vh;
+  margin-top: 8px;
+}
+
+.close-btn {
+  width: 100%;
+  margin-top: 12px;
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  font-weight: 700;
+}
+
 footer { padding: 4px 0 36px; font-size: 0.92rem; }
 footer p { margin: 0 0 10px; }
 
 @media (max-width: 800px) {
-  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stats, .size-stats { grid-template-columns: 1fr 1fr; }
+  .month-nav { flex-wrap: wrap; }
   .day, .day-blank { min-height: 86px; padding: 6px; }
   .day-num { font-size: 0.95rem; }
   .observance-label { font-size: 0.65rem; }

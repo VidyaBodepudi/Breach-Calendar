@@ -3,23 +3,24 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>World Breach Calendar · December 2026</title>
+    <title>World Breach Calendar</title>
     <meta
       name="description"
-      content="A December 2026 calendar of cyber breaches and attacks worldwide. Confirmed and reported events are the default list. Unconfirmed claims stay labelled and separate."
+      content="A calendar of cyber breaches and attacks worldwide, from the years Privacy Unpacked and FM CyberSecurity actually cover. Confirmed and reported events are the default list. Unconfirmed claims stay labelled and separate."
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <header class="page-header">
-      <p class="eyebrow">December 2026 · worldwide</p>
+      <p class="eyebrow">Worldwide</p>
       <h1>World Breach Calendar</h1>
       <p class="lede">
         Cyber breaches and attacks recorded for named organisations and public
         bodies. Confirmed and reported events are the default list. Unconfirmed
         claims stay labelled and separate.
       </p>
-      <p class="asof" id="asof">Loading the December snapshot…</p>
+      <p class="asof" id="asof">Loading the snapshot…</p>
+      <p class="coverage" id="coverage"></p>
     </header>
 
     <main>
@@ -34,10 +35,19 @@
       </section>
 
       <section class="stats" id="stats" aria-live="polite"></section>
+      <section class="size-stats" id="size-stats" aria-live="polite"></section>
 
       <section class="calendar-panel" aria-labelledby="calendar-heading">
         <div class="calendar-heading-row">
-          <h2 id="calendar-heading">December 2026</h2>
+          <div class="month-nav">
+            <button type="button" id="prev-month">Previous month</button>
+            <h2 id="calendar-heading">Calendar</h2>
+            <button type="button" id="next-month">Next month</button>
+          </div>
+          <label class="month-jump">
+            <span class="sr-only">Choose a month</span>
+            <select id="month-select"></select>
+          </label>
           <ul class="legend">
             <li><i class="swatch confirmed"></i> Confirmed</li>
             <li><i class="swatch reported"></i> Reported</li>
@@ -49,13 +59,16 @@
           <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
         </div>
         <div class="month" id="month" role="grid" aria-label="December 2026"></div>
+        <p class="calendar-note" id="year-note"></p>
         <p class="calendar-note">
-          Week starts Monday. Select a day to read that day’s records. Religious
-          observances are marked on the days they fall.
+          Week starts Monday. Select a day to open that day’s records.
+          Religious observances are marked only on December 2026, the month those dates were checked.
         </p>
       </section>
+    </main>
 
-      <section class="day-panel" id="day-panel" aria-live="polite" hidden>
+    <dialog id="day-dialog" aria-labelledby="day-title">
+      <div class="dialog-card">
         <h2 id="day-title"></h2>
         <p class="observances" id="day-observances"></p>
         <div class="badges" id="day-badges"></div>
@@ -63,9 +76,12 @@
           <span class="sr-only">Search this day</span>
           <input id="day-search" type="search" placeholder="Search this day" />
         </label>
-        <div id="day-body"></div>
-      </section>
-    </main>
+        <div class="dialog-body" id="day-body"></div>
+        <form method="dialog">
+          <button class="close-btn" value="close">Close</button>
+        </form>
+      </div>
+    </dialog>
 
     <footer>
       <p>
@@ -74,15 +90,16 @@
         and
         <a href="https://fmcybersecurity.com/en/insights/attacks/">FM CyberSecurity</a>.
         Both feeds are CC BY 4.0. This calendar filtered that list: named
-        organisation or public body, a December 2026 date, a country, a clearweb
+        organisation or public body, a date, a country, a clearweb
         source link, and a cyber breach or attack. Duplicate reports of the same
-        organisation collapse into one row. Records with no country were dropped.
+        organisation within 45 days collapse into one row. A later breach stays
+        its own row. Records with no country were dropped.
       </p>
       <p>
         Privacy Unpacked dates are the first reported date. FM CyberSecurity
         dates follow the happened-or-public rule: the date is when the attack
         happened or first became public, which is not always the reported date.
-        A merged row keeps the earliest December date.
+        A merged row keeps the earliest date in that 45-day window.
       </p>
       <p>
         Confirmed means the organisation or an authority acknowledged it.
