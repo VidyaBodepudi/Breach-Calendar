@@ -1,0 +1,38 @@
+# The SPA is public/. The Worker reads and fills D1.
+# database_id below is a local placeholder, not an account or a token.
+# Replace it with the id printed by `npx wrangler d1 create breach-calendar`
+# before `npx wrangler deploy`. The dashboard Worker name must match `name`.
+name = "breachcalendar"
+main = "src/index.js"
+compatibility_date = "2026-12-21"
+
+# Paid plan only. Hourly cron CPU on the free plan is 10 ms, which cannot
+# parse these feeds. 300000 ms is the paid maximum.
+[limits]
+cpu_ms = 300_000
+
+[triggers]
+crons = ["0 * * * *"]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = [ "/api/*", "/__scheduled" ]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "breach-calendar"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# breachcalendar.com routes. Leave these commented until the zone is on the
+# Cloudflare account. Uncommenting them makes `wrangler deploy` create DNS
+# records for the apex and www names. Do not uncomment before that.
+# [[routes]]
+# pattern = "breachcalendar.com"
+# custom_domain = true
+#
+# [[routes]]
+# pattern = "www.breachcalendar.com"
+# custom_domain = true
