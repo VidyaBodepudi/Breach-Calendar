@@ -17,6 +17,16 @@ A row needs a named organisation or public body, a date, a country, a clearweb s
 
 Coverage starts on 1 January 2023, the first date in Privacy Unpacked’s public file. FM CyberSecurity’s named attacks start in January 2024 and are thin that year, then sparse until November 2025. 2005 is not in either feed. That is the year the Identity Theft Resource Center and Privacy Rights Clearinghouse began public breach tracking, but those organisations are not sources for this calendar.
 
+## Configuration
+
+`wrangler.toml` records the live Cloudflare deployment. Editing it does not deploy.
+
+`database_id` is `126f6ebc-afb1-42f5-930c-e12e50ce83fd`, the live `breach-calendar` database. The id identifies that database. It is not a credential.
+
+The routes for `breachcalendar.com` and `www.breachcalendar.com` are enabled, with `custom_domain = true`. A later `npx wrangler deploy` is what attaches those hostnames. This does not change DNS until that deploy.
+
+The schedule is daily at 8:00am Pacific (`0 16 * * *`). A manual refresh can be run on request.
+
 ## Licence
 
 The calendar code is MIT. The incident data remains under the source licences and is republished with credit after filtering.
