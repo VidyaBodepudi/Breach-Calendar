@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>World Breach Calendar</title>
+    <meta
+      name="description"
+      content="A calendar of cyber breaches and attacks worldwide, from the years Privacy Unpacked and FM CyberSecurity actually cover. Confirmed and reported events are the default list. Unconfirmed claims stay labelled and separate."
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="page-header">
+      <p class="eyebrow">Worldwide</p>
+      <h1>World Breach Calendar</h1>
+      <p class="lede">
+        Cyber breaches and attacks recorded for named organisations and public
+        bodies. Confirmed and reported events are the default list. Unconfirmed
+        claims stay labelled and separate.
+      </p>
+      <p class="asof" id="asof">Loading the snapshot…</p>
+      <p class="coverage" id="coverage"></p>
+    </header>
+
+    <main>
+      <section class="toolbar" aria-label="Filters">
+        <label class="filter">
+          <span>Country</span>
+          <select id="country-filter">
+            <option value="">All countries</option>
+          </select>
+        </label>
+        <p class="filter-note" id="filter-note">Showing every country in the filtered snapshot.</p>
+      </section>
+
+      <section class="stats" id="stats" aria-live="polite"></section>
+      <section class="size-stats" id="size-stats" aria-live="polite"></section>
+
+      <section class="calendar-panel" aria-labelledby="calendar-heading">
+        <div class="calendar-heading-row">
+          <div class="month-nav">
+            <button type="button" id="prev-month">Previous month</button>
+            <h2 id="calendar-heading">Calendar</h2>
+            <button type="button" id="next-month">Next month</button>
+          </div>
+          <label class="month-jump">
+            <span class="sr-only">Choose a month</span>
+            <select id="month-select"></select>
+          </label>
+          <ul class="legend">
+            <li><i class="swatch confirmed"></i> Confirmed</li>
+            <li><i class="swatch reported"></i> Reported</li>
+            <li><i class="swatch claimed"></i> Unconfirmed claim</li>
+            <li><i class="swatch observance"></i> Religious observance</li>
+          </ul>
+        </div>
+        <div class="weekdays" aria-hidden="true">
+          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+        </div>
+        <div class="month" id="month" role="grid" aria-label="December 2026"></div>
+        <p class="calendar-note" id="year-note"></p>
+        <p class="calendar-note">
+          Week starts Monday. Select a day to open that day’s records.
+          Religious observances are marked only on December 2026, the month those dates were checked.
+        </p>
+      </section>
+    </main>
+
+    <dialog id="day-dialog" aria-labelledby="day-title">
+      <div class="dialog-card">
+        <h2 id="day-title"></h2>
+        <p class="observances" id="day-observances"></p>
+        <div class="badges" id="day-badges"></div>
+        <label class="day-search">
+          <span class="sr-only">Search this day</span>
+          <input id="day-search" type="search" placeholder="Search this day" />
+        </label>
+        <div class="dialog-body" id="day-body"></div>
+        <form method="dialog">
+          <button class="close-btn" value="close">Close</button>
+        </form>
+      </div>
+    </dialog>
+
+    <footer>
+      <p>
+        Data from the
+        <a href="https://privacyunpacked.com/breaches/">Privacy Unpacked data breach tracker</a>
+        and
+        <a href="https://fmcybersecurity.com/en/insights/attacks/">FM CyberSecurity</a>.
+        Both feeds are CC BY 4.0. This calendar filtered that list: named
+        organisation or public body, a date, a country, a clearweb
+        source link, and a cyber breach or attack. Duplicate reports of the same
+        organisation within 45 days collapse into one row. A later breach stays
+        its own row. Records with no country were dropped.
+      </p>
+      <p>
+        Privacy Unpacked dates are the first reported date. FM CyberSecurity
+        dates follow the happened-or-public rule: the date is when the attack
+        happened or first became public, which is not always the reported date.
+        A merged row keeps the earliest date in that 45-day window.
+      </p>
+      <p>
+        Confirmed means the organisation or an authority acknowledged it.
+        Reported means it is in the news and not yet confirmed. Unconfirmed
+        claims are attacker or unverified listings, kept off the default list.
+        No stolen data is shown, and leak-site or ransomware.live links are not
+        used.
+      </p>
+      <p id="hibp-credit" hidden>
+        Some rows include Have I Been Pwned records.
+        <a href="https://haveibeenpwned.com/">Have I Been Pwned</a>
+        data is CC BY 4.0.
+      </p>
+      <p>
+        Religious observances are markers only. Jewish dates follow
+        <a href="https://www.hebcal.com/">Hebcal</a> (Diaspora): Hanukkah 4–12
+        December, Asara B’Tevet 20 December. Bodhi Day and the Immaculate
+        Conception are 8 December. Our Lady of Guadalupe is 12 December.
+        The martyrdom of Guru Tegh Bahadur is 14 December (Nanakshahi). Gita
+        Jayanti is 20 December (Drik Panchang, India). Yule is 21 December.
+        Christmas Eve is 24 December and Christmas is 25 December on the
+        Western calendar. Zarathosht Diso is 26 December on the Fasli calendar.
+        This is not every observance in every tradition. Coverage of breaches
+        is strongest where the two feeds watch closely.
+      </p>
+    </footer>
+    <script src="/app.js"></script>
+  </body>
+</html>
