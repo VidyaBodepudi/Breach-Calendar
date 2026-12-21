@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>World Breach Advent Calendar</title>
+    <meta
+      name="description"
+      content="A 25-door advent calendar of December 2026 cyber breaches and attacks worldwide. Confirmed and reported events stay on the default list; unconfirmed claims are labelled and kept separate."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="snow" aria-hidden="true"></div>
+    <div class="lights" aria-hidden="true" id="lights"></div>
+
+    <header class="hero">
+      <p class="eyebrow">December 2026 · every country</p>
+      <h1>World <span>Breach</span><br /><em>Advent Calendar</em> 🎄</h1>
+      <p class="lede">
+        Twenty-five doors, one planet-sized December. Behind each door: named
+        organisations and public bodies hit by a cyber breach or attack.
+        Confirmed and reported events are the default list. Unconfirmed claims
+        stay labelled and separate.
+      </p>
+      <p class="asof" id="asof">Loading the December snapshot…</p>
+    </header>
+
+    <main>
+      <section class="toolbar" aria-label="Calendar filters">
+        <label class="filter">
+          <span>Country</span>
+          <select id="country-filter">
+            <option value="">All countries</option>
+          </select>
+        </label>
+        <p class="filter-note" id="filter-note">
+          Showing every country in the filtered snapshot.
+        </p>
+      </section>
+
+      <section class="stats" id="stats" aria-live="polite"></section>
+
+      <section class="chart-panel">
+        <h2>Incidents per door 📊</h2>
+        <ul class="legend">
+          <li><i class="swatch confirmed"></i> Confirmed</li>
+          <li><i class="swatch reported"></i> Reported</li>
+          <li><i class="swatch claimed"></i> Unconfirmed claim</li>
+          <li><i class="swatch locked"></i> Door not open yet</li>
+        </ul>
+        <div class="chart" id="chart" role="img" aria-label="Incidents per door"></div>
+      </section>
+
+      <section class="doors" id="doors" aria-label="Advent doors"></section>
+    </main>
+
+    <footer>
+      <p>
+        Data from the
+        <a href="https://privacyunpacked.com/breaches/">Privacy Unpacked data breach tracker</a>
+        and
+        <a href="https://fmcybersecurity.com/en/insights/attacks/">FM CyberSecurity</a>.
+        Both feeds are CC BY 4.0. This calendar filtered that list: named
+        organisation or public body, a December 2026 date, a country, a clearweb
+        source link, and a cyber breach or attack. Duplicate reports of the same
+        organisation collapse into one row. Records with no country were dropped.
+      </p>
+      <p>
+        Privacy Unpacked dates are the first reported date. FM CyberSecurity
+        dates follow the happened-or-public rule: the date is when the attack
+        happened or first became public, which is not always the reported date.
+        A merged row keeps the earliest December date.
+      </p>
+      <p>
+        Confirmed means the organisation or an authority acknowledged it.
+        Reported means it is in the news and not yet confirmed. Unconfirmed
+        claims are attacker or unverified listings, kept off the default list.
+        No stolen data is shown, and leak-site or ransomware.live links are not
+        used.
+      </p>
+      <p id="hibp-credit" hidden>
+        Some rows include Have I Been Pwned records.
+        <a href="https://haveibeenpwned.com/">Have I Been Pwned</a>
+        data is CC BY 4.0.
+      </p>
+      <p>
+        Doors unlock at midnight UTC. Coverage is strongest where the two feeds
+        watch closely, and it is not a census of every attack in every country.
+        No reindeer were breached in the making of this calendar. 🦌
+      </p>
+    </footer>
+
+    <dialog id="door-dialog" aria-labelledby="dialog-title">
+      <div class="dialog-card">
+        <h2 id="dialog-title"></h2>
+        <p class="joke" id="dialog-joke"></p>
+        <div class="badges" id="dialog-badges"></div>
+        <label class="dialog-search">
+          <span class="sr-only">Search this door</span>
+          <input id="dialog-search" type="search" placeholder="Search this door" />
+        </label>
+        <div class="dialog-body" id="dialog-body"></div>
+        <form method="dialog">
+          <button class="close-btn" value="close">Close the door 🚪</button>
+        </form>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" hidden></div>
+    <script src="app.js"></script>
+  </body>
+</html>
