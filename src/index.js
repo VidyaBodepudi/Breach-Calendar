@@ -5,6 +5,9 @@ const INSERT = `INSERT INTO incidents (
   countries, country_names, sources, hibp, people, people_unit, caveat, feeds
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
+const EMPTY_SNAPSHOT_MESSAGE =
+  "D1 has no snapshot yet. The daily update at 8:00am Pacific has not run. A manual refresh can be run on request.";
+
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS incidents (
@@ -133,7 +136,7 @@ function rowToIncident(row) {
 async function incidents(db, url) {
   const snapshot = await readSnapshot(db);
   if (!snapshot) {
-    return json({ empty: true, message: "D1 has no snapshot yet. The hourly refresh has not run.", incidents: [] }, 503);
+    return json({ empty: true, message: EMPTY_SNAPSHOT_MESSAGE, incidents: [] }, 503);
   }
   const month = url.searchParams.get("month") || "";
   if (!/^\d{4}-\d{2}$/.test(month) || !snapshot.coverage.months.includes(month)) {
@@ -167,7 +170,7 @@ export default {
         if (!snapshot) {
           return json({
             empty: true,
-            message: "D1 has no snapshot yet. The hourly refresh has not run.",
+            message: EMPTY_SNAPSHOT_MESSAGE,
           }, 503);
         }
         return json(snapshot);
