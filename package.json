@@ -2,7 +2,7 @@
   "name": "breachcalendar",
   "private": true,
   "type": "module",
-  "description": "World Breach Calendar. The SPA reads D1. An hourly Worker refreshes the feeds.",
+  "description": "World Breach Calendar. The SPA reads D1. A daily update at 8:00am Pacific refreshes the feeds. A manual refresh can be run on request.",
   "scripts": {
     "dev": "wrangler dev --test-scheduled",
     "deploy": "wrangler deploy",

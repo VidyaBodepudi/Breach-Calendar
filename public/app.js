@@ -358,7 +358,7 @@ async function boot() {
   const response = await fetch("/api/bootstrap", { cache: "no-store" });
   const payload = await response.json();
   if (!response.ok || payload.empty) {
-    document.getElementById("asof").textContent = payload.message || "D1 has no snapshot yet. The hourly refresh has not run.";
+    document.getElementById("asof").textContent = payload.message || "D1 has no snapshot yet. The daily update at 8:00am Pacific has not run. A manual refresh can be run on request.";
     return;
   }
   state.data = payload;
