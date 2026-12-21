@@ -1,18 +1,18 @@
 # The SPA is public/. The Worker reads and fills D1.
-# database_id below is a local placeholder, not an account or a token.
-# Replace it with the id printed by `npx wrangler d1 create breach-calendar`
-# before `npx wrangler deploy`. The dashboard Worker name must match `name`.
+# database_id is the breach-calendar database already created for this Worker.
+# The dashboard Worker name must match `name`. This file does not deploy by itself.
 name = "breachcalendar"
 main = "src/index.js"
 compatibility_date = "2026-12-21"
 
-# Paid plan only. Hourly cron CPU on the free plan is 10 ms, which cannot
+# Paid plan only. On the free plan a cron gets 10 ms of CPU, which cannot
 # parse these feeds. 300000 ms is the paid maximum.
+# The job runs daily at 8:00am Pacific.
 [limits]
 cpu_ms = 300_000
 
 [triggers]
-crons = ["0 * * * *"]
+crons = ["0 16 * * *"]
 
 [assets]
 directory = "./public"
@@ -23,16 +23,15 @@ run_worker_first = [ "/api/*", "/__scheduled" ]
 [[d1_databases]]
 binding = "DB"
 database_name = "breach-calendar"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "126f6ebc-afb1-42f5-930c-e12e50ce83fd"
 migrations_dir = "migrations"
 
-# breachcalendar.com routes. Leave these commented until the zone is on the
-# Cloudflare account. Uncommenting them makes `wrangler deploy` create DNS
-# records for the apex and www names. Do not uncomment before that.
-# [[routes]]
-# pattern = "breachcalendar.com"
-# custom_domain = true
-#
-# [[routes]]
-# pattern = "www.breachcalendar.com"
-# custom_domain = true
+# Custom domains for breachcalendar.com. A later `wrangler deploy` is what
+# attaches these hostnames. This commit does not deploy and does not change DNS.
+[[routes]]
+pattern = "breachcalendar.com"
+custom_domain = true
+
+[[routes]]
+pattern = "www.breachcalendar.com"
+custom_domain = true
