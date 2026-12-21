@@ -1,6 +1,6 @@
-# World Breach Advent Calendar
+# World Breach Calendar
 
-A 25-door December 2026 calendar of cyber breaches and attacks in every country.
+A December 2026 calendar of cyber breaches and attacks in every country.
 
 Confirmed and reported events are the default list. Unconfirmed claims stay labelled and separate. The snapshot is filtered from two CC BY 4.0 feeds:
 
@@ -9,11 +9,11 @@ Confirmed and reported events are the default list. Unconfirmed claims stay labe
 
 Have I Been Pwned is credited on rows that include an HIBP-derived record.
 
+Religious observances that fall in December 2026 are marked on those days. They are labels on a neutral calendar, not its theme.
+
 ## Inclusion rule
 
 A row needs a named organisation or public body, a December 2026 date, a country, a clearweb source link, and a cyber breach or attack. Records with no country are dropped. Duplicate reports of the same organisation collapse into one row. Supplier victims stay separate. Leak-site and ransomware.live URLs are not used as public links. No stolen data is published.
-
-Doors unlock at midnight UTC.
 
 ## Run locally
 

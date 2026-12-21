@@ -3,62 +3,68 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>World Breach Advent Calendar</title>
+    <title>World Breach Calendar · December 2026</title>
     <meta
       name="description"
-      content="A 25-door advent calendar of December 2026 cyber breaches and attacks worldwide. Confirmed and reported events stay on the default list; unconfirmed claims are labelled and kept separate."
-    />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap"
-      rel="stylesheet"
+      content="A December 2026 calendar of cyber breaches and attacks worldwide. Confirmed and reported events are the default list. Unconfirmed claims stay labelled and separate."
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <div class="snow" aria-hidden="true"></div>
-    <div class="lights" aria-hidden="true" id="lights"></div>
-
-    <header class="hero">
-      <p class="eyebrow">December 2026 · every country</p>
-      <h1>World <span>Breach</span><br /><em>Advent Calendar</em> 🎄</h1>
+    <header class="page-header">
+      <p class="eyebrow">December 2026 · worldwide</p>
+      <h1>World Breach Calendar</h1>
       <p class="lede">
-        Twenty-five doors, one planet-sized December. Behind each door: named
-        organisations and public bodies hit by a cyber breach or attack.
-        Confirmed and reported events are the default list. Unconfirmed claims
-        stay labelled and separate.
+        Cyber breaches and attacks recorded for named organisations and public
+        bodies. Confirmed and reported events are the default list. Unconfirmed
+        claims stay labelled and separate.
       </p>
       <p class="asof" id="asof">Loading the December snapshot…</p>
     </header>
 
     <main>
-      <section class="toolbar" aria-label="Calendar filters">
+      <section class="toolbar" aria-label="Filters">
         <label class="filter">
           <span>Country</span>
           <select id="country-filter">
             <option value="">All countries</option>
           </select>
         </label>
-        <p class="filter-note" id="filter-note">
-          Showing every country in the filtered snapshot.
-        </p>
+        <p class="filter-note" id="filter-note">Showing every country in the filtered snapshot.</p>
       </section>
 
       <section class="stats" id="stats" aria-live="polite"></section>
 
-      <section class="chart-panel">
-        <h2>Incidents per door 📊</h2>
-        <ul class="legend">
-          <li><i class="swatch confirmed"></i> Confirmed</li>
-          <li><i class="swatch reported"></i> Reported</li>
-          <li><i class="swatch claimed"></i> Unconfirmed claim</li>
-          <li><i class="swatch locked"></i> Door not open yet</li>
-        </ul>
-        <div class="chart" id="chart" role="img" aria-label="Incidents per door"></div>
+      <section class="calendar-panel" aria-labelledby="calendar-heading">
+        <div class="calendar-heading-row">
+          <h2 id="calendar-heading">December 2026</h2>
+          <ul class="legend">
+            <li><i class="swatch confirmed"></i> Confirmed</li>
+            <li><i class="swatch reported"></i> Reported</li>
+            <li><i class="swatch claimed"></i> Unconfirmed claim</li>
+            <li><i class="swatch observance"></i> Religious observance</li>
+          </ul>
+        </div>
+        <div class="weekdays" aria-hidden="true">
+          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+        </div>
+        <div class="month" id="month" role="grid" aria-label="December 2026"></div>
+        <p class="calendar-note">
+          Week starts Monday. Select a day to read that day’s records. Religious
+          observances are marked on the days they fall.
+        </p>
       </section>
 
-      <section class="doors" id="doors" aria-label="Advent doors"></section>
+      <section class="day-panel" id="day-panel" aria-live="polite" hidden>
+        <h2 id="day-title"></h2>
+        <p class="observances" id="day-observances"></p>
+        <div class="badges" id="day-badges"></div>
+        <label class="day-search">
+          <span class="sr-only">Search this day</span>
+          <input id="day-search" type="search" placeholder="Search this day" />
+        </label>
+        <div id="day-body"></div>
+      </section>
     </main>
 
     <footer>
@@ -91,29 +97,18 @@
         data is CC BY 4.0.
       </p>
       <p>
-        Doors unlock at midnight UTC. Coverage is strongest where the two feeds
-        watch closely, and it is not a census of every attack in every country.
-        No reindeer were breached in the making of this calendar. 🦌
+        Religious observances are markers only. Jewish dates follow
+        <a href="https://www.hebcal.com/">Hebcal</a> (Diaspora): Hanukkah 4–12
+        December, Asara B’Tevet 20 December. Bodhi Day and the Immaculate
+        Conception are 8 December. Our Lady of Guadalupe is 12 December.
+        The martyrdom of Guru Tegh Bahadur is 14 December (Nanakshahi). Gita
+        Jayanti is 20 December (Drik Panchang, India). Yule is 21 December.
+        Christmas Eve is 24 December and Christmas is 25 December on the
+        Western calendar. Zarathosht Diso is 26 December on the Fasli calendar.
+        This is not every observance in every tradition. Coverage of breaches
+        is strongest where the two feeds watch closely.
       </p>
     </footer>
-
-    <dialog id="door-dialog" aria-labelledby="dialog-title">
-      <div class="dialog-card">
-        <h2 id="dialog-title"></h2>
-        <p class="joke" id="dialog-joke"></p>
-        <div class="badges" id="dialog-badges"></div>
-        <label class="dialog-search">
-          <span class="sr-only">Search this door</span>
-          <input id="dialog-search" type="search" placeholder="Search this door" />
-        </label>
-        <div class="dialog-body" id="dialog-body"></div>
-        <form method="dialog">
-          <button class="close-btn" value="close">Close the door 🚪</button>
-        </form>
-      </div>
-    </dialog>
-
-    <div class="toast" id="toast" hidden></div>
     <script src="app.js"></script>
   </body>
 </html>
