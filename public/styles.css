@@ -59,12 +59,12 @@ h1 {
   color: var(--accent);
 }
 
-.lede, .asof, .filter-note, .calendar-note, footer p {
+.lede, .load-error, .filter-note, .calendar-note, footer p {
   color: var(--muted);
 }
 
 .lede { max-width: 44rem; margin: 10px 0 6px; }
-.asof { margin: 0; font-size: 0.92rem; }
+.load-error { margin: 8px 0 0; font-size: 0.92rem; }
 
 .toolbar,
 .calendar-panel,
@@ -103,13 +103,6 @@ select, input[type="search"] {
 }
 
 .filter-note { margin: 0; flex: 2; }
-
-.coverage {
-  max-width: 48rem;
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 0.95rem;
-}
 
 .stats, .size-stats {
   display: grid;

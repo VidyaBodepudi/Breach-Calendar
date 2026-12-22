@@ -79,18 +79,6 @@ function defaultCount(bucket) {
   return bucket.confirmed.length + bucket.reported.length;
 }
 
-function formatAsOf(iso) {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "UTC",
-    timeZoneName: "short",
-  }).format(new Date(iso));
-}
-
 function formatNumber(value) {
   return Number(value).toLocaleString("en");
 }
@@ -135,13 +123,10 @@ function sizeSummary(incidents) {
   };
 }
 
-function renderCoverage() {
-  const coverage = state.data.coverage;
-  const years = coverage.years
-    .map((year) => `${year.year}: ${formatNumber(year.default)} default (${year.note})`)
-    .join(" ");
-  document.getElementById("coverage").textContent =
-    `Coverage in these feeds starts on ${coverage.earliest}. It does not reach 2005. ${coverage.whyNot2005} ${years}`;
+function showLoadError(message) {
+  const node = document.getElementById("load-error");
+  node.hidden = !message;
+  node.textContent = message || "";
 }
 
 function renderStats(incidents) {
@@ -292,11 +277,12 @@ function setMonth(ym) {
   if (!months.includes(ym) || ym === state.month) return;
   state.month = ym;
   loadIncidents().catch((error) => {
-    document.getElementById("asof").textContent = `Could not load ${monthLabel(ym)}: ${error.message}`;
+    showLoadError(`Could not load ${monthLabel(ym)}: ${error.message}`);
   });
 }
 
 function render() {
+  showLoadError("");
   const incidents = monthIncidents();
   const days = dayBuckets(incidents);
   renderStats(incidents);
@@ -317,7 +303,7 @@ function fillCountries() {
       ? `Showing ${select.options[select.selectedIndex].text} only.`
       : "Showing every country in the filtered snapshot.";
     loadIncidents().catch((error) => {
-      document.getElementById("asof").textContent = `Could not apply that country filter: ${error.message}`;
+      showLoadError(`Could not apply that country filter: ${error.message}`);
     });
   });
 }
@@ -358,21 +344,18 @@ async function boot() {
   const response = await fetch("/api/bootstrap", { cache: "no-store" });
   const payload = await response.json();
   if (!response.ok || payload.empty) {
-    document.getElementById("asof").textContent = payload.message || "D1 has no snapshot yet. The daily update at 8:00am Pacific has not run. A manual refresh can be run on request.";
+    showLoadError(payload.message || "D1 has no snapshot yet. The daily update at 8:00am Pacific has not run. A manual refresh can be run on request.");
     return;
   }
   state.data = payload;
   const coverage = state.data.coverage;
   if (!coverage.months.includes(state.month)) state.month = coverage.months.at(-1);
-  document.getElementById("asof").textContent =
-    `Data as at ${formatAsOf(state.data.generatedAt)} · read from D1 · filtered from Privacy Unpacked and FM CyberSecurity · ${state.data.counts.countries} countries · ${coverage.earliest} to ${coverage.latest}`;
   document.getElementById("hibp-credit").hidden = !state.data.counts.hibp;
-  renderCoverage();
   fillCountries();
   fillMonths();
   await loadIncidents();
 }
 
 boot().catch((error) => {
-  document.getElementById("asof").textContent = `Could not load the calendar snapshot: ${error.message}`;
+  showLoadError(`Could not load the calendar snapshot: ${error.message}`);
 });
